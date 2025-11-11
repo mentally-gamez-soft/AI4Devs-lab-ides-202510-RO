@@ -1,7 +1,8 @@
 version: "3.1"
 
 services:
-  db:
+  pgdb:
+    container_name: postgres_container
     image: postgres
     restart: always
     environment:
@@ -10,3 +11,22 @@ services:
       POSTGRES_DB: LTIdb
     ports:
       - 5432:5432
+    networks:
+      - postgres-bridge
+
+  pgadmin4:
+    image: elestio/pgadmin:latest
+    container_name: pgadmin4_container
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@adminer.es
+      PGADMIN_DEFAULT_PASSWORD: mypassisweak
+      PGADMIN_LISTEN_PORT: 8585
+    ports:
+      - 8585:8585
+    networks:
+      - postgres-bridge
+
+networks:
+  postgres-bridge:
+    driver: bridge
