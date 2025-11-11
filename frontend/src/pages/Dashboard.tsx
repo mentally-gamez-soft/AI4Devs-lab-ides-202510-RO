@@ -14,15 +14,11 @@ const Btn = styled.button`padding:6px 10px;border-radius:6px;background:#334155;
 
 export default function Dashboard() {
   const { recruiter } = useAuth();
-  const { getApplicantsByRecruiter } = useData();
-  const list = getApplicantsByRecruiter(recruiter!.id);
-
-  const [page, setPage] = React.useState(1);
-  const pageSize = 5;
-  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-  const pageItems = list.slice((page-1)*pageSize, page*pageSize);
-
-  React.useEffect(()=>{ if (page>totalPages) setPage(totalPages); }, [totalPages, page]);
+  const { applicants, page, limit, total, loading, fetchApplicants } = useData();
+  const [localPage, setLocalPage] = React.useState(1);
+  React.useEffect(() => { fetchApplicants(recruiter!.id, localPage, limit); }, [recruiter, localPage, limit, fetchApplicants]);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const pageItems = applicants;
 
   return (
     <div>
@@ -30,7 +26,7 @@ export default function Dashboard() {
       <p style={{marginTop:4,color:'var(--muted)'}}>Welcome {recruiter!.firstName} {recruiter!.lastName}</p>
       <Grid>
         <Card>
-          <h3 style={{marginTop:0}}>Your Applicants ({list.length})</h3>
+          <h3 style={{marginTop:0}}>Your Applicants ({total})</h3>
           <Table>
             <thead>
               <tr>
@@ -50,14 +46,14 @@ export default function Dashboard() {
                 </tr>
               ))}
               {pageItems.length === 0 && (
-                <tr><Td colSpan={4} style={{color:'var(--muted)'}}>No applicants yet.</Td></tr>
+                <tr><Td colSpan={4} style={{color:'var(--muted)'}}>{loading ? 'Loading…' : 'No applicants yet.'}</Td></tr>
               )}
             </tbody>
           </Table>
           <Pager>
-            <Btn onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={page===1}>Prev</Btn>
-            <span style={{fontSize:12,color:'var(--muted)'}}>Page {page} / {totalPages}</span>
-            <Btn onClick={()=>setPage(p=>Math.min(totalPages,p+1))} disabled={page===totalPages}>Next</Btn>
+            <Btn onClick={()=>setLocalPage(p=>Math.max(1,p-1))} disabled={localPage===1 || loading}>Prev</Btn>
+            <span style={{fontSize:12,color:'var(--muted)'}}>Page {localPage} / {totalPages}</span>
+            <Btn onClick={()=>setLocalPage(p=>Math.min(totalPages,p+1))} disabled={localPage===totalPages || loading}>Next</Btn>
           </Pager>
         </Card>
         <ApplicantForm />

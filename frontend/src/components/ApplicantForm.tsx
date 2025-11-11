@@ -23,7 +23,7 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /[+()\-\s\d]{7,}/;
 
 export default function ApplicantForm() {
-  const { suggestionValues, addApplicant } = useData();
+  const { addApplicant, fetchSuggestions } = useData();
   const { recruiter } = useAuth();
   const [busy, setBusy] = React.useState(false);
   const [values, setValues] = React.useState<ApplicantInput>({
@@ -31,6 +31,17 @@ export default function ApplicantForm() {
     firstName: '', lastName: '', email: '', phone: '', role: '', seniorityLevel: 'Junior', postalAddress: '', studies: '', diplomas: '', workExperiences: '',
   });
   const [errors, setErrors] = React.useState<Record<string,string>>({});
+  const [studySuggestions, setStudySuggestions] = React.useState<string[]>([]);
+  const [diplomaSuggestions, setDiplomaSuggestions] = React.useState<string[]>([]);
+  const [workSuggestions, setWorkSuggestions] = React.useState<string[]>([]);
+
+  const updateSuggestions = (field: 'studies'|'diplomas'|'workExperiences', query: string) => {
+    fetchSuggestions(field, query).then(values => {
+      if (field === 'studies') setStudySuggestions(values);
+      else if (field === 'diplomas') setDiplomaSuggestions(values);
+      else setWorkSuggestions(values);
+    }).catch(()=>{/* ignore */});
+  };
 
   const set = (k: keyof ApplicantInput, v: any) => setValues(prev => ({ ...prev, [k]: v }));
 
@@ -46,10 +57,10 @@ export default function ApplicantForm() {
     return Object.keys(e).length === 0;
   };
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) { toast.error('Please fix validation errors'); return; }
-    const created = addApplicant(values);
+    const created = await addApplicant(values);
     toast.success(`Applicant ${created.firstName} ${created.lastName} added`);
     // reset except recruiter
     setValues(v => ({ ...v, firstName: '', lastName: '', email: '', phone: '', role: '', seniorityLevel: 'Junior', postalAddress: '', studies: '', diplomas: '', workExperiences: '' }));
@@ -110,13 +121,13 @@ export default function ApplicantForm() {
             <TextArea value={values.postalAddress} onChange={e=>set('postalAddress', e.target.value)} />
           </Field>
           <Field>
-            <AutocompleteInput label="Studies" value={values.studies || ''} onChange={v=>set('studies', v)} suggestions={suggestionValues.studies} placeholder="e.g., Computer Science" />
+            <AutocompleteInput label="Studies" value={values.studies || ''} onChange={v=>{ set('studies', v); updateSuggestions('studies', v); }} suggestions={studySuggestions} placeholder="e.g., Computer Science" />
           </Field>
           <Field>
-            <AutocompleteInput label="Diplomas" value={values.diplomas || ''} onChange={v=>set('diplomas', v)} suggestions={suggestionValues.diplomas} placeholder="e.g., BSc Computer Science" />
+            <AutocompleteInput label="Diplomas" value={values.diplomas || ''} onChange={v=>{ set('diplomas', v); updateSuggestions('diplomas', v); }} suggestions={diplomaSuggestions} placeholder="e.g., BSc Computer Science" />
           </Field>
           <Field style={{ gridColumn: '1 / -1' }}>
-            <AutocompleteInput label="Work Experiences" value={values.workExperiences || ''} onChange={v=>set('workExperiences', v)} suggestions={suggestionValues.workExperiences} placeholder="e.g., 3 years React at Acme Corp" multiline />
+            <AutocompleteInput label="Work Experiences" value={values.workExperiences || ''} onChange={v=>{ set('workExperiences', v); updateSuggestions('workExperiences', v); }} suggestions={workSuggestions} placeholder="e.g., 3 years React at Acme Corp" multiline />
           </Field>
         </Row>
         <Actions>

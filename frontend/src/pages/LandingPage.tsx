@@ -1,7 +1,8 @@
 import React from 'react';
 import styled from 'styled-components';
 import { useAuth } from '../context/AuthContext';
-import { jobPositions } from '../data/mockData';
+import { apiGetJobs } from '../services/api';
+import { JobPosition } from '../types';
 import JobPositionCard from '../components/JobPositionCard';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,7 +19,12 @@ const Btn = styled.button`padding:10px 12px;border-radius:8px;background:var(--p
 export default function LandingPage() {
   const { recruiter, login, allRecruiters } = useAuth();
   const [selected, setSelected] = React.useState('');
+  const [jobs, setJobs] = React.useState<JobPosition[]>([]);
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    apiGetJobs().then(setJobs as any).catch(() => setJobs([] as any));
+  }, []);
 
   return (
     <div>
@@ -44,7 +50,7 @@ export default function LandingPage() {
 
       <h2 style={{ margin: '0 0 12px 0' }}>Job Positions</h2>
       <CardGrid>
-        {jobPositions.map(j => (<JobPositionCard key={j.id} position={j} />))}
+        {jobs.map(j => (<JobPositionCard key={j.id} position={j} />))}
       </CardGrid>
     </div>
   );

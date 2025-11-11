@@ -1,25 +1,41 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Recruiter } from '../types';
-import { recruiters } from '../data/mockData';
+import { apiGetRecruiters, apiLogin, apiLogout, hydrateToken } from '../services/api';
 
 interface AuthContextValue {
   recruiter: Recruiter | null;
-  login: (id: string) => void;
-  logout: () => void;
+  login: (id: string) => Promise<void>;
+  logout: () => Promise<void>;
   allRecruiters: Recruiter[];
+  loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [recruiter, setRecruiter] = useState<Recruiter | null>(null);
-  const login = (id: string) => {
-    const found = recruiters.find(r => r.id === id) || null;
-    setRecruiter(found);
+  const [allRecruiters, setAllRecruiters] = useState<Recruiter[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Hydrate token and fetch recruiters
+    hydrateToken();
+    apiGetRecruiters()
+      .then(setAllRecruiters)
+      .catch(() => setAllRecruiters([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const login = async (id: string) => {
+    const rec = await apiLogin(id);
+    setRecruiter(rec);
   };
-  const logout = () => setRecruiter(null);
+  const logout = async () => {
+    await apiLogout();
+    setRecruiter(null);
+  };
   return (
-    <AuthContext.Provider value={{ recruiter, login, logout, allRecruiters: recruiters }}>
+    <AuthContext.Provider value={{ recruiter, login, logout, allRecruiters, loading }}>
       {children}
     </AuthContext.Provider>
   );

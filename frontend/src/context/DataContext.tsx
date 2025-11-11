@@ -1,43 +1,52 @@
-import React, { createContext, useContext, useMemo, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { Applicant, ApplicantInput } from '../types';
-import { initialApplicants } from '../data/mockData';
+import { apiCreateApplicant, apiGetApplicants, apiSearchHelper } from '../services/api';
 
 interface DataContextValue {
   applicants: Applicant[];
-  addApplicant: (input: ApplicantInput) => Applicant;
-  getApplicantsByRecruiter: (recruiterId: string) => Applicant[];
-  suggestionValues: {
-    studies: string[];
-    diplomas: string[];
-    workExperiences: string[];
-  };
+  page: number;
+  limit: number;
+  total: number;
+  loading: boolean;
+  fetchApplicants: (recruiterId: string, page?: number, limit?: number) => Promise<void>;
+  addApplicant: (input: ApplicantInput) => Promise<Applicant>;
+  fetchSuggestions: (field: 'studies' | 'diplomas' | 'workExperiences', query: string) => Promise<string[]>;
 }
 
 const DataContext = createContext<DataContextValue | undefined>(undefined);
 
 export const DataProvider = ({ children }: { children: ReactNode }) => {
-  const [applicants, setApplicants] = useState<Applicant[]>(initialApplicants);
+  const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(5);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
 
-  const addApplicant = (input: ApplicantInput): Applicant => {
-    const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const newApplicant: Applicant = { ...input, id };
-    setApplicants(prev => [...prev, newApplicant]);
-    return newApplicant;
+  const fetchApplicants = async (recruiterId: string, p: number = page, l: number = limit) => {
+    setLoading(true);
+    try {
+      const data = await apiGetApplicants(recruiterId, p, l);
+      setApplicants(data.items);
+      setPage(data.page);
+      setLimit(data.limit);
+      setTotal(data.total);
+    } finally { setLoading(false); }
   };
 
-  const getApplicantsByRecruiter = (recruiterId: string) => applicants.filter(a => a.recruiterId === recruiterId);
+  const addApplicant = async (input: ApplicantInput): Promise<Applicant> => {
+    const created = await apiCreateApplicant(input);
+    // Optimistic refresh: append if same recruiter page, or refetch later
+    setApplicants(prev => [created, ...prev]);
+    setTotal(t => t + 1);
+    return created;
+  };
 
-  const suggestionValues = useMemo(() => {
-    const unique = (arr: (string | undefined)[]) => Array.from(new Set(arr.filter(Boolean))) as string[];
-    return {
-      studies: unique(applicants.map(a => a.studies)),
-      diplomas: unique(applicants.map(a => a.diplomas)),
-      workExperiences: unique(applicants.map(a => a.workExperiences)),
-    };
-  }, [applicants]);
+  const fetchSuggestions = async (field: 'studies' | 'diplomas' | 'workExperiences', query: string) => {
+    return apiSearchHelper(field, query);
+  };
 
   return (
-    <DataContext.Provider value={{ applicants, addApplicant, getApplicantsByRecruiter, suggestionValues }}>
+    <DataContext.Provider value={{ applicants, page, limit, total, loading, fetchApplicants, addApplicant, fetchSuggestions }}>
       {children}
     </DataContext.Provider>
   );
