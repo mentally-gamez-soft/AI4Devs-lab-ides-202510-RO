@@ -1,26 +1,35 @@
-import { Request, Response, NextFunction } from 'express';
-import express from 'express';
-import { PrismaClient } from '@prisma/client';
+import express, { Request, Response, NextFunction } from 'express';
 import dotenv from 'dotenv';
+import recruitersRouter from './routes/recruiters';
+import authRouter from './routes/auth';
+import jobsRouter from './routes/jobs';
+import applicantsRouter from './routes/applicants';
 
 dotenv.config();
-const prisma = new PrismaClient();
 
 export const app = express();
-export default prisma;
+app.use(express.json());
 
-const port = 3010;
-
-app.get('/', (req, res) => {
-  res.send('Hola LTI!');
+// Health
+app.get('/', (_req, res) => {
+  res.status(200).send('Hello World!');
 });
 
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error(err.stack);
-  res.type('text/plain'); 
-  res.status(500).send('Something broke!');
+// Routers
+app.use('/recruiters', recruitersRouter);
+app.use('/auth', authRouter);
+app.use('/jobs', jobsRouter);
+app.use('/applicants', applicantsRouter);
+
+// Error handler
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
 });
 
-app.listen(port, () => {
-  console.log(`Server is running at http://localhost:${port}`);
-});
+const port = process.env.PORT ? Number(process.env.PORT) : 3010;
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Server is running at http://localhost:${port}`);
+  });
+}
