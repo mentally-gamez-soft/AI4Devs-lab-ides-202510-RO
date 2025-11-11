@@ -1,13 +1,12 @@
 import { Router } from 'express';
-import { recruiters } from '../data/store';
+import prisma from '../lib/prisma';
 
 const router = Router();
 
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   const { recruiterId } = req.body || {};
-  const recruiter = recruiters.find(r => r.id === recruiterId);
+  const recruiter = await prisma.recruiter.findUnique({ where: { id: recruiterId } });
   if (!recruiter) return res.status(400).json({ error: 'Invalid recruiterId' });
-  // Simulate token generation
   const token = `mock-token-${recruiter.id}`;
   res.json({ recruiter, accessToken: token });
 });

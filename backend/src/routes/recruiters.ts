@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { recruiters } from '../data/store';
+import prisma from '../lib/prisma';
 
 const router = Router();
 
-router.get('/', (_req, res) => {
-  res.json(recruiters);
+router.get('/', async (_req, res) => {
+  const list = await prisma.recruiter.findMany({ orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] });
+  res.json(list);
 });
 
 export default router;

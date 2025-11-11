@@ -23,9 +23,9 @@ export interface Applicant {
   role: string;
   seniorityLevel: Seniority;
   postalAddress?: string;
-  studies?: string;
-  diplomas?: string;
-  workExperiences?: string;
+  studies: string[];
+  diplomas: string[];
+  workExperiences: string[];
 }
 
 export type NewApplicant = Omit<Applicant, 'id'>;

@@ -94,6 +94,18 @@ To stop the Docker container, run the following command:
 ```
 docker-compose down
 ```
+
+## Database migration and seed
+
+After the database container is up and your `backend/.env` has a valid `DATABASE_URL`, apply the schema and seed initial data:
+
+```
+cd backend
+npx prisma migrate dev --name init_db
+npm run prisma:seed
+```
+
+This generates the Prisma client, creates tables (Recruiter, JobPosition, Applicant) and inserts sample data so the API returns non-empty lists.
 # ES
 # LTI - Sistema de Seguimiento de Talento
 
@@ -190,3 +202,15 @@ Para detener el contenedor Docker, ejecuta el siguiente comando:
 ```
 docker-compose down
 ```
+
+## Migraciones y datos de ejemplo
+
+Con el contenedor de base de datos levantado y `backend/.env` configurado con un `DATABASE_URL` válido, aplica el esquema y carga datos iniciales:
+
+```
+cd backend
+npx prisma migrate dev --name init_db
+npm run prisma:seed
+```
+
+Esto genera el cliente de Prisma, crea las tablas (Recruiter, JobPosition, Applicant) e inserta datos de ejemplo para que la API devuelva listas con contenido.

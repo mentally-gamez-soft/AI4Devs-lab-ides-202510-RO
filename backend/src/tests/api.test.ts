@@ -56,9 +56,13 @@ describe('Applicants', () => {
         phone: '+1 555 000 1111',
         role: 'QA',
         seniorityLevel: 'Junior',
+        studies: ['Computer Science'],
+        diplomas: 'BSc Computer Science',
+        workExperiences: ['1 year QA'],
       });
     expect(good.status).toBe(201);
     expect(good.body).toHaveProperty('id');
+    expect(Array.isArray(good.body.studies)).toBe(true);
   });
 
   it('GET /applicants/search-helper returns values', async () => {

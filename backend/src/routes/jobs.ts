@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { jobs } from '../data/store';
+import prisma from '../lib/prisma';
 
 const router = Router();
 
-router.get('/', (_req, res) => {
-  res.json(jobs);
+router.get('/', async (_req, res) => {
+  const list = await prisma.jobPosition.findMany({ orderBy: { title: 'asc' } });
+  res.json(list);
 });
 
 export default router;
